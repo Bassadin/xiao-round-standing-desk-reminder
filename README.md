@@ -14,7 +14,10 @@ Die Hintergrundbeleuchtung läuft während des Countdowns mit 30 % PWM an D6. In
 | Nach unten wischen | Fünf Minuten abziehen. Sind höchstens fünf Minuten übrig, beginnt der Alarm sofort. |
 | Kurz tippen oder BOOT kurz drücken | Laufende Phase pausieren oder fortsetzen. Bei 00:00 bleibt der Alarm aktiv. |
 | Display oder BOOT mindestens 0,7 Sekunden halten und vor 3 Sekunden loslassen | Beim Loslassen zur anderen Position wechseln und mit voller Dauer beginnen, auch aus der Pause oder dem Alarm heraus. |
-| Display oder BOOT 3 Sekunden halten | Anzeige ausschalten und Restzeit einfrieren. Zum Einschalten erneut 3 Sekunden halten. Der Timer läuft nur weiter, wenn er vor dem Ausschalten lief. Kürzere Eingaben und Wischen bleiben bei dunklem Display wirkungslos. |
+| Display oder BOOT 3 Sekunden halten | Anzeige und Hintergrundbeleuchtung ausschalten und Restzeit einfrieren. |
+| Bei dunklem Display kurz tippen oder BOOT kurz drücken | Anzeige wieder einschalten. Ein vorher laufender Timer läuft weiter, ein pausierter bleibt pausiert. |
+
+Im ausgeschalteten Zustand liegt D6 fest auf LOW. Leuchtet die Hintergrundbeleuchtung weiter, prüfe bei Platinen mit zweifachem DIP-Schalter, ob der Schalter für D6 auf ON steht. Siehe [Seeeds Hardwarehinweise](https://wiki.seeedstudio.com/seeedstudio_round_display_usage/).
 
 Die gemeinsame Dauer für beide Positionen beträgt anfangs 20 Minuten. Jeder Wisch ändert sie um fünf Minuten im Bereich von 5 bis 95 Minuten. Der ESP speichert Änderungen im Flash. Bereits verstrichene Zeit bleibt berücksichtigt. Bei 17:30 von 20 Minuten erhöht ein Wisch nach oben die Restzeit auf 22:30 und die nächste Phase startet bei 25:00. An den Grenzen bleibt ein weiterer Wisch in dieselbe Richtung wirkungslos.
 

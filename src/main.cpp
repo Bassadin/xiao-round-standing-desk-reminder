@@ -141,7 +141,11 @@ void loop() {
   if (command == '+') action = Action::More;
   if (command == '-') action = Action::Less;
   static uint8_t brightness = runningBrightness;
-  if (timer.asleep() && action != Action::Display) action = Action::None;
+  if (timer.asleep()) {
+    // Consume the wake tap so it cannot change the saved pause state.
+    action = (action == Action::Tap || action == Action::Display)
+                 ? Action::Display : Action::None;
+  }
   timer.update(now, action == Action::Hold);
   if (action == Action::Display) {
     timer.toggleDisplay(now);
@@ -158,7 +162,14 @@ void loop() {
                          timer.paused() ? pausedBrightness : runningBrightness;
   if (brightness != target) {
     brightness = target;
-    analogWrite(D6, brightness);
+    if (brightness == 0) {
+      ledcDetach(D6);
+      pinMode(D6, OUTPUT);
+      digitalWrite(D6, LOW);
+    } else {
+      // analogWrite reattaches LEDC after a wake.
+      analogWrite(D6, brightness);
+    }
   }
   unsigned seconds = timer.seconds(now);
   bool flash = timer.bright(now);
@@ -171,7 +182,8 @@ void loop() {
   if (command == '?' || action != Action::None || command == 't' || command == 'r') {
     Serial.printf("mode=%s seconds=%u alarm=%d flash=%d packets=%u irq=%d rotation=%d pwm=%u minutes=%u paused=%d off=%d\n",
                   timer.standing() ? "Stehen" : "Sitzen", seconds, timer.alarm(), flash, touchPackets, digitalRead(D7),
-                  DISPLAY_ROTATION, unsigned(ledcRead(D6)), unsigned(timer.minutes()), timer.paused(), timer.asleep());
+                  DISPLAY_ROTATION, timer.asleep() ? unsigned(digitalRead(D6)) : unsigned(ledcRead(D6)),
+                  unsigned(timer.minutes()), timer.paused(), timer.asleep());
   }
   delay(10);
 }
