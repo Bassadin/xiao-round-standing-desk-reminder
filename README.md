@@ -4,7 +4,7 @@ Seeed Studio XIAO ESP32-C6 mit [Round Display 1,28″](https://www.seeedstudio.c
 
 Beim Einschalten beginnt der Timer mit Sitzen (blau). Stehen ist grün. Oben stehen Symbol und aktuelle Position, unten die Aktion. Der Ring zeigt die verbleibende Zeit. Bei 00:00 blinkt die Anzeige rot. RESET startet wieder mit Sitzen und der gespeicherten Dauer.
 
-Die Hintergrundbeleuchtung läuft während des Countdowns mit 50 % PWM an D6. Beim Alarm bleibt sie bis zum Wechsel auf voller Helligkeit. Bei Displayversionen mit Schalter für die Hintergrundbeleuchtung muss die Steuerung über D6 aktiviert sein.
+Die Hintergrundbeleuchtung läuft während des Countdowns mit 40 % PWM an D6. In der Pause sinkt sie auf 20 %. Zwei große weiße Balken mit 35 % Deckkraft liegen über der eingefrorenen Anzeige. Beim Fortsetzen verschwinden die Balken und die Helligkeit kehrt auf 40 % zurück. Beim Alarm leuchtet das Display mit voller Helligkeit. Bei Displayversionen mit Schalter für die Hintergrundbeleuchtung muss die Steuerung über D6 aktiviert sein.
 
 ## Bedienung
 

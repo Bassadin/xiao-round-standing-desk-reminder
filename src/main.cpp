@@ -8,7 +8,8 @@
 #include "Gesture.h"
 
 constexpr uint8_t touchAddress = 0x2e, bootPin = 9;
-constexpr uint8_t runningBrightness = 128; // 50% PWM
+constexpr uint8_t runningBrightness = 102; // 40% PWM
+constexpr uint8_t pausedBrightness = 51;   // 20% PWM
 constexpr uint16_t green = 0x47ac, blue = 0x453f, coral = 0xfa64, white = 0xffff, dark = 0x0863;
 Adafruit_GC9A01A lcd(D1, D3, -1);
 GFXcanvas16 frame(240, 240);
@@ -43,6 +44,26 @@ void postureIcon(bool standing, uint16_t color) {
   }
 }
 
+void pauseOverlay() {
+  // Blend rounded white bars directly into the RGB565 frame at 35% opacity.
+  auto pixels = frame.getBuffer();
+  for (int center : {79, 160}) {
+    for (int y = 28; y < 212; ++y) {
+      for (int x = center - 25; x <= center + 25; ++x) {
+        int dx = max(0, abs(x - center) - 13);
+        int dy = max(0, max(40 - y, y - 199));
+        if (dx * dx + dy * dy > 12 * 12) continue;
+        auto& pixel = pixels[y * 240 + x];
+        int r = pixel >> 11, g = (pixel >> 5) & 63, b = pixel & 31;
+        r += (31 - r) * 35 / 100;
+        g += (63 - g) * 35 / 100;
+        b += (31 - b) * 35 / 100;
+        pixel = (r << 11) | (g << 5) | b;
+      }
+    }
+  }
+}
+
 void render(unsigned seconds, bool flash) {
   const bool alarm = timer.alarm();
   const bool standing = timer.standing();
@@ -65,10 +86,7 @@ void render(unsigned seconds, bool flash) {
   label(time, 118, &FreeSansBold24pt7b, white);
   frame.drawRoundRect(52, 154, 136, 36, 18, accent);
   label(alarm ? "0,7 s halten" : timer.paused() ? "Weiter" : "Pause", 172, &FreeSansBold9pt7b, accent);
-  if (timer.paused()) {
-    frame.fillRect(114, 198, 4, 12, accent);
-    frame.fillRect(122, 198, 4, 12, accent);
-  }
+  if (timer.paused()) pauseOverlay();
   lcd.drawRGBBitmap(0, 0, frame.getBuffer(), 240, 240);
 }
 
@@ -121,7 +139,7 @@ void loop() {
   if (command == 'h') action = Action::Hold;
   if (command == '+') action = Action::More;
   if (command == '-') action = Action::Less;
-  static bool fullBrightness = false;
+  static uint8_t brightness = runningBrightness;
   timer.update(now, action == Action::Hold);
   if (action == Action::Tap) timer.togglePause(now);
   if (action == Action::More || action == Action::Less) {
@@ -130,9 +148,10 @@ void loop() {
     if (before != timer.minutes() && settings.putUChar("minutes", timer.minutes()) != 1)
       Serial.println("Cannot save timer duration");
   }
-  if (timer.alarm() != fullBrightness) {
-    fullBrightness = timer.alarm();
-    analogWrite(D6, fullBrightness ? 255 : runningBrightness);
+  const uint8_t target = timer.alarm() ? 255 : timer.paused() ? pausedBrightness : runningBrightness;
+  if (brightness != target) {
+    brightness = target;
+    analogWrite(D6, brightness);
   }
   unsigned seconds = timer.seconds(now);
   bool flash = timer.bright(now);
