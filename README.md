@@ -1,6 +1,16 @@
 # Stehtisch-Timer
 
-Seeed Studio XIAO ESP32-C6 mit [Round Display 1,28″](https://www.seeedstudio.com/1-28-Round-Touch-Display-for-Seeed-Studio-XIAO-ESP32.html).
+## Benötigte Hardware
+
+| Anzahl | Bauteil | Hinweis |
+| --- | --- | --- |
+| 1× | [Seeed Studio XIAO ESP32C6](https://www.seeedstudio.com/Seeed-Studio-XIAO-ESP32C6-p-5884.html) | Am einfachsten ist die Variante „Pre-Soldered“. Bei der Variante „Un-Soldered“ musst du die beiden mitgelieferten 7-poligen Stiftleisten selbst anlöten. |
+| 1× | [Seeed Studio Round Display for XIAO](https://www.seeedstudio.com/1-28-Round-Touch-Display-for-Seeed-Studio-XIAO-ESP32.html) | Rundes 1,28″-Touchdisplay mit 240 × 240 Pixeln. Der XIAO wird direkt auf die Rückseite gesteckt. |
+| 1× | [USB-C-Datenkabel](https://www.seeedstudio.com/USB-3-1-Type-C-to-A-Cable-1-Meter-3-1A-p-4085.html) | Zum Flashen und zur Stromversorgung. Das verlinkte Beispiel passt an USB-A. Bei einem USB-C-Anschluss am Rechner geht auch ein USB-C-auf-USB-C-Datenkabel. |
+
+Stecke den XIAO wie in der [Aufbauanleitung von Seeed](https://wiki.seeedstudio.com/get_start_round_display/) auf das Display. Stelle bei Platinen mit DIP-Schalter den Schalter für D6 auf **ON**, damit der Timer die Hintergrundbeleuchtung dimmen und ausschalten kann. Schließe dann das USB-Kabel am XIAO an. Für den USB-Betrieb brauchst du weder Akku noch microSD-Karte.
+
+## Funktionsweise
 
 Beim Einschalten beginnt der Timer mit Sitzen (blau). Stehen ist grün. Oben stehen Symbol und aktuelle Position, unten die Aktion. Der Ring zeigt die verbleibende Zeit. Bei 00:00 blinkt die Anzeige rot. RESET startet wieder mit Sitzen und der gespeicherten Dauer.
 
