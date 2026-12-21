@@ -14,17 +14,21 @@ int main() {
     assert(gesture.release(160) == expected);
     assert(gesture.release(200) == Action::None);
   }
-  gesture.sample(500, 120, 120, 3);
-  gesture.sample(540, 130, 200, 3);
-  assert(gesture.release(700) == Action::None);
+  for (int delta : {-80, 80}) {
+    gesture.sample(500, 120, 120, 3);
+    gesture.sample(540, 130, 120 + delta, 3);
+    gesture.sample(580, 210, 120 + delta, 3);
+    assert(gesture.release(700) == Action::SwitchPhase);
+    assert(gesture.release(820) == Action::None);
+  }
   for (int i = 0; i <= 1500; i += 50) {
     gesture.sample(i, 100, 100, 3);
     assert(gesture.release(i) == Action::None);
   }
-  assert(gesture.release(1700) == Action::Hold);
+  assert(gesture.release(1700) == Action::None);
   for (int i = 0; i <= 4500; i += 50) {
     gesture.sample(i, 100, 100, 3);
-    assert(gesture.release(i) == (i == 3000 ? Action::Display : Action::None));
+    assert(gesture.release(i) == (i == 2000 ? Action::Display : Action::None));
   }
   assert(gesture.release(4700) == Action::None);
   Timer sleepTest;

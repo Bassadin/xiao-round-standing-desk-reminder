@@ -2,7 +2,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-enum class Action { None, Tap, Hold, Display, More, Less };
+enum class Action { None, Tap, SwitchPhase, Display, More, Less };
 
 class Gesture {
  public:
@@ -23,9 +23,12 @@ class Gesture {
     }
     last = now;
     int dx = abs(x - originX), dy = y - originY;
-    if (result == Action::More || result == Action::Less) return;
+    // Lock the first clear direction until release, even on a curved swipe.
+    if (result != Action::Tap && result != Action::None) return;
     if (abs(dy) >= 35 && abs(dy) > dx) {
       result = dy < 0 ? Action::More : Action::Less;
+    } else if (dx >= 35 && dx > abs(dy)) {
+      result = Action::SwitchPhase;
     } else if (dx > 15 || abs(dy) > 15) {
       result = Action::None;
     }
@@ -33,14 +36,14 @@ class Gesture {
 
   Action release(uint32_t now) {
     if (!active) return Action::None;
-    if (!consumed && result == Action::Tap && last - first >= 3000) {
+    if (!consumed && result == Action::Tap && last - first >= 2000) {
       consumed = true;
       return Action::Display;
     }
     if (now - last < 120) return Action::None;
     active = false;
     if (consumed) return Action::None;
-    if (result == Action::Tap && last - first >= 700) return Action::Hold;
+    if (result == Action::Tap && last - first >= 700) return Action::None;
     return result;
   }
 

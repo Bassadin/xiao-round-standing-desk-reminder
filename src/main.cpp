@@ -85,7 +85,7 @@ void render(unsigned seconds, bool flash) {
   label(standing ? "Stehen" : "Sitzen", 72, &FreeSansBold9pt7b, accent);
   label(time, 118, &FreeSansBold24pt7b, white);
   frame.drawRoundRect(52, 154, 136, 36, 18, accent);
-  label(alarm ? "0,7 s halten" : timer.paused() ? "Weiter" : "Pause", 172, &FreeSansBold9pt7b, accent);
+  label(alarm ? "< Wischen >" : timer.paused() ? "Weiter" : "Pause", 172, &FreeSansBold9pt7b, accent);
   if (timer.paused()) pauseOverlay();
   lcd.drawRGBBitmap(0, 0, frame.getBuffer(), 240, 240);
 }
@@ -136,7 +136,7 @@ void loop() {
   if (!timer.asleep() && command == 'r') timer.start(now);
   Action action = readInput(now);
   if (command == 'p') action = Action::Tap;
-  if (command == 'h') action = Action::Hold;
+  if (command == 'h') action = Action::SwitchPhase;
   if (command == 'd') action = Action::Display;
   if (command == '+') action = Action::More;
   if (command == '-') action = Action::Less;
@@ -146,7 +146,7 @@ void loop() {
     action = (action == Action::Tap || action == Action::Display)
                  ? Action::Display : Action::None;
   }
-  timer.update(now, action == Action::Hold);
+  timer.update(now, action == Action::SwitchPhase);
   if (action == Action::Display) {
     timer.toggleDisplay(now);
     lcd.sendCommand(timer.asleep() ? GC9A01A_DISPOFF : GC9A01A_DISPON);
