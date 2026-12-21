@@ -1,8 +1,36 @@
 #include "Timer.h"
+#include "Gesture.h"
 #include <cassert>
 #include <initializer_list>
 
 int main() {
+  Gesture gesture;
+  for (int delta : {-100, 100, 4, 25}) {
+    gesture.sample(0, 120, 120, 3);
+    gesture.sample(40, 120 + delta, 122, 3);
+    assert(gesture.release(100) == Action::None);
+    Action expected = delta == -100 ? Action::More : delta == 100 ? Action::Less :
+                      delta == 4 ? Action::Tap : Action::None;
+    assert(gesture.release(160) == expected);
+    assert(gesture.release(200) == Action::None);
+  }
+  gesture.sample(500, 120, 120, 3);
+  gesture.sample(540, 130, 200, 3);
+  assert(gesture.release(700) == Action::None);
+  Timer adjusted;
+  adjusted.start(0);
+  adjusted.adjust(10000, true);
+  assert(adjusted.seconds(10000) == 1490 && !adjusted.standing());
+  adjusted.adjust(11000, false);
+  assert(adjusted.seconds(11000) == 1189);
+  for (int i = 0; i < 4; ++i) adjusted.adjust(12000, false);
+  assert(adjusted.alarm());
+  adjusted.adjust(13000, true);
+  assert(!adjusted.alarm() && adjusted.seconds(13000) == 300);
+  for (int i = 0; i < 25; ++i) adjusted.adjust(13000, true);
+  assert(adjusted.totalSeconds() == 95 * 60);
+  adjusted.update(14000, true);
+  assert(adjusted.standing() && adjusted.seconds(14000) == 1200);
   for (uint32_t t : {0u, UINT32_MAX - 1000u}) {
     Timer timer;
     timer.start(t);

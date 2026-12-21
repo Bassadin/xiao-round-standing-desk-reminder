@@ -6,6 +6,18 @@ Beim Einschalten beginnt der Timer mit 20 Minuten Sitzen (blau). Ein Tipp auf da
 
 Die Hintergrundbeleuchtung läuft während des Countdowns mit 50 % PWM an D6. Beim Alarm bleibt sie bis zum Wechsel auf voller Helligkeit. Bei Displayversionen mit Schalter für die Hintergrundbeleuchtung muss die Steuerung über D6 aktiviert sein.
 
+## Wischgesten
+
+| Geste | Wirkung |
+| --- | --- |
+| Nach oben wischen | Fünf Minuten zur Restzeit addieren. Bei 00:00 läuft die gleiche Position für fünf weitere Minuten. |
+| Nach unten wischen | Fünf Minuten abziehen. Sind höchstens fünf Minuten übrig, beginnt der Alarm sofort. |
+| Tippen | Zur anderen Position wechseln und mit 20 Minuten beginnen. |
+
+Pro Wisch zählt ein Schritt. Die Gesamtdauer der aktuellen Phase ist auf 95 Minuten begrenzt, damit die Minutenanzeige zweistellig bleibt. Der Ring zeigt den verbleibenden Anteil der angepassten Phase. Die nächste Phase startet wieder mit 20 Minuten.
+
+Mit `+` und `-` im seriellen Monitor lassen sich die beiden Zeitänderungen auch ohne Touchscreen testen.
+
 ## Bauen und flashen
 
 Mit PlatformIO Core und angeschlossenem XIAO im Projektverzeichnis ausführen.

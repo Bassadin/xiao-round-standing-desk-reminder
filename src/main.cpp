@@ -4,6 +4,7 @@
 #include <Fonts/FreeSansBold24pt7b.h>
 #include <Fonts/FreeSansBold9pt7b.h>
 #include "Timer.h"
+#include "Gesture.h"
 
 constexpr uint8_t touchAddress = 0x2e, bootPin = 9;
 constexpr uint8_t runningBrightness = 128; // 50% PWM
@@ -48,8 +49,9 @@ void render(unsigned seconds, bool flash) {
   frame.fillCircle(120, 120, 116, alarm ? accent : 0x19a8);
   frame.fillCircle(120, 120, 106, flash ? coral : dark);
   if (!alarm) {
-    for (unsigned i = 0; i <= seconds; ++i) {
-      float angle = i * TWO_PI / 1200;
+    unsigned arc = 720 * seconds / timer.totalSeconds();
+    for (unsigned i = 0; i <= arc; ++i) {
+      float angle = i * TWO_PI / 720;
       frame.fillCircle(120 + lroundf(111 * sinf(angle)),
                        120 - lroundf(111 * cosf(angle)), 5, accent);
     }
@@ -64,35 +66,28 @@ void render(unsigned seconds, bool flash) {
   lcd.drawRGBBitmap(0, 0, frame.getBuffer(), 240, 240);
 }
 
-bool newPress(uint32_t now) {
-  // Require a release between presses, including across the alarm boundary.
-  static bool held = false;
-  static uint32_t lastDown = 0;
-  bool down = digitalRead(bootPin) == LOW;
-  // Seeed uses the active-low interrupt as the press indicator.
-  // The entire face is a button, so coordinates are unnecessary.
+Action readInput(uint32_t now) {
+  static Gesture gesture;
+  static bool bootHeld = false;
+  static uint32_t lastBoot = 0;
   if (digitalRead(D7) == LOW) {
-    delay(2);
-    if (digitalRead(D7) == LOW) {
-      down = true;
-      // Read the report to acknowledge the interrupt.
-      uint8_t packet[5];
-      if (Wire.requestFrom(touchAddress, sizeof packet) == sizeof packet) {
-        Wire.readBytes(packet, sizeof packet);
-        ++touchPackets;
-      }
+    uint8_t packet[5];
+    if (Wire.requestFrom(touchAddress, sizeof packet) == sizeof packet) {
+      Wire.readBytes(packet, sizeof packet);
+      ++touchPackets;
+      if (packet[0] == 1 && packet[2] < 240 && packet[4] < 240)
+        gesture.sample(now, packet[2], packet[4], DISPLAY_ROTATION);
     }
   }
-  if (down) {
-    lastDown = now;
-    if (!held) {
-      held = true;
-      return true;
-    }
-  } else if (now - lastDown >= 200) {
-    held = false;
+  Action action = gesture.release(now);
+  if (digitalRead(bootPin) == LOW) {
+    lastBoot = now;
+    if (!bootHeld) action = Action::Tap;
+    bootHeld = true;
+  } else if (now - lastBoot >= 200) {
+    bootHeld = false;
   }
-  return false;
+  return action;
 }
 
 void setup() {
@@ -117,21 +112,26 @@ void loop() {
   int command = Serial.read();
   if (command == 't') timer.start(now, 5000);
   if (command == 'r') timer.start(now);
-  bool pressed = newPress(now) || command == 'p';
+  Action action = readInput(now);
+  if (command == 'p') action = Action::Tap;
+  if (command == '+') action = Action::More;
+  if (command == '-') action = Action::Less;
   static bool fullBrightness = false;
-  timer.update(now, pressed);
+  timer.update(now, action == Action::Tap);
+  if (action == Action::More || action == Action::Less)
+    timer.adjust(now, action == Action::More);
   if (timer.alarm() != fullBrightness) {
     fullBrightness = timer.alarm();
     analogWrite(D6, fullBrightness ? 255 : runningBrightness);
   }
   unsigned seconds = timer.seconds(now);
   bool flash = timer.bright(now);
-  if (pressed || seconds != previous || flash != lastFlash) {
+  if (action != Action::None || seconds != previous || flash != lastFlash) {
     render(seconds, flash);
     previous = seconds;
     lastFlash = flash;
   }
-  if (command == '?' || pressed || command == 't' || command == 'r') {
+  if (command == '?' || action != Action::None || command == 't' || command == 'r') {
     Serial.printf("mode=%s seconds=%u alarm=%d flash=%d packets=%u irq=%d rotation=%d pwm=%u\n",
                   timer.standing() ? "Stehen" : "Sitzen", seconds, timer.alarm(), flash, touchPackets, digitalRead(D7),
                   DISPLAY_ROTATION, unsigned(ledcRead(D6)));
