@@ -10,6 +10,10 @@
 
 Stecke den XIAO wie in der [Aufbauanleitung von Seeed](https://wiki.seeedstudio.com/get_start_round_display/) auf das Display. Stelle bei Platinen mit DIP-Schalter den Schalter für D6 auf **ON**, damit der Timer die Hintergrundbeleuchtung dimmen und ausschalten kann. Schließe dann das USB-Kabel am XIAO an. Für den USB-Betrieb brauchst du weder Akku noch microSD-Karte.
 
+### Optionales Gehäuse zum 3D-Drucken
+
+Wenn du den Timer auf dem Schreibtisch aufstellen möchtest, empfehle ich den [Desk Stand for Seeed Studio Round Display auf Printables](https://www.printables.com/model/1153601-desk-stand-for-seeed-studio-round-display).
+
 ## Funktionsweise
 
 Beim Einschalten beginnt der Timer mit Sitzen (blau). Stehen ist grün. Oben stehen Symbol und aktuelle Position, unten die Aktion. Der Ring zeigt die verbleibende Zeit. Bei 00:00 blinkt die Anzeige rot. RESET startet wieder mit Sitzen und der gespeicherten Dauer.
