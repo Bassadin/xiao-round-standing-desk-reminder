@@ -10,7 +10,10 @@ class Timer {
     expired = false;
   }
   void update(uint32_t now, bool pressedEdge) {
-    if (expired && pressedEdge) start(now);
+    if (pressedEdge) {
+      upright = !upright;
+      start(now);
+    }
     if (now - started >= length) expired = true;
   }
   uint32_t seconds(uint32_t now) const {
@@ -18,10 +21,12 @@ class Timer {
     return expired || elapsed >= length ? 0 : (length - elapsed + 999) / 1000;
   }
   bool alarm() const { return expired; }
+  bool standing() const { return upright; }
   bool bright(uint32_t now) const {
     return expired && ((now - started - length) / 500) % 2 == 0;
   }
  private:
+  bool upright = false;
   uint32_t started = 0, length = interval;
   bool expired = false;
 };

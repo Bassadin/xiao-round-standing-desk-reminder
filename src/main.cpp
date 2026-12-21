@@ -6,8 +6,8 @@
 #include "Timer.h"
 
 constexpr uint8_t touchAddress = 0x2e, bootPin = 9;
-constexpr uint8_t runningBrightness = 179; // 70% PWM
-constexpr uint16_t mint = 0x46f6, coral = 0xfa64, white = 0xffff, dark = 0x0863;
+constexpr uint8_t runningBrightness = 128; // 50% PWM
+constexpr uint16_t green = 0x47ac, blue = 0x453f, coral = 0xfa64, white = 0xffff, dark = 0x0863;
 Adafruit_GC9A01A lcd(D1, D3, -1);
 GFXcanvas16 frame(240, 240);
 Timer timer;
@@ -23,9 +23,27 @@ void label(const char* text, int y, const GFXfont* font, uint16_t color) {
   frame.print(text);
 }
 
+void postureIcon(bool standing, uint16_t color) {
+  const int x = standing ? 120 : 115;
+  frame.fillCircle(x, 30, 4, color);
+  frame.fillRoundRect(x - 2, 36, 5, 11, 2, color);
+  if (standing) {
+    frame.fillRoundRect(112, 36, 17, 3, 1, color);
+    for (int dx : {-8, 6}) frame.fillRoundRect(x + dx, 37, 3, 9, 1, color);
+    for (int dx : {-4, 2}) frame.fillRoundRect(x + dx, 45, 3, 11, 1, color);
+  } else {
+    frame.fillRoundRect(108, 36, 3, 20, 1, color);
+    frame.fillRect(110, 49, 13, 2, color);
+    frame.fillRect(115, 44, 14, 3, color);
+    frame.fillRoundRect(126, 44, 3, 12, 1, color);
+    frame.fillRoundRect(115, 38, 11, 3, 1, color);
+  }
+}
+
 void render(unsigned seconds, bool flash) {
   const bool alarm = timer.alarm();
-  const uint16_t accent = alarm ? (flash ? white : coral) : mint;
+  const bool standing = timer.standing();
+  const uint16_t accent = flash ? white : (standing ? green : blue);
   frame.fillScreen(flash ? coral : dark);
   frame.fillCircle(120, 120, 116, alarm ? accent : 0x19a8);
   frame.fillCircle(120, 120, 106, flash ? coral : dark);
@@ -33,15 +51,16 @@ void render(unsigned seconds, bool flash) {
     for (unsigned i = 0; i <= seconds; ++i) {
       float angle = i * TWO_PI / 1200;
       frame.fillCircle(120 + lroundf(111 * sinf(angle)),
-                       120 - lroundf(111 * cosf(angle)), 5, mint);
+                       120 - lroundf(111 * cosf(angle)), 5, accent);
     }
   }
   char time[12];
   snprintf(time, sizeof(time), "%02u:%02u", seconds / 60, seconds % 60);
-  label(alarm ? "WECHSELN" : "STEHTISCH", 66, &FreeSansBold9pt7b, accent);
+  postureIcon(standing, accent);
+  label(standing ? "Stehen" : "Sitzen", 72, &FreeSansBold9pt7b, accent);
   label(time, 118, &FreeSansBold24pt7b, white);
   frame.drawRoundRect(52, 154, 136, 36, 18, accent);
-  label(alarm ? "NEUSTART" : "20 MIN", 172, &FreeSansBold9pt7b, accent);
+  label(standing ? "Hinsetzen" : "Aufstehen", 172, &FreeSansBold9pt7b, accent);
   lcd.drawRGBBitmap(0, 0, frame.getBuffer(), 240, 240);
 }
 
@@ -70,7 +89,7 @@ bool newPress(uint32_t now) {
       held = true;
       return true;
     }
-  } else if (now - lastDown >= 100) {
+  } else if (now - lastDown >= 200) {
     held = false;
   }
   return false;
@@ -98,7 +117,7 @@ void loop() {
   int command = Serial.read();
   if (command == 't') timer.start(now, 5000);
   if (command == 'r') timer.start(now);
-  bool pressed = newPress(now);
+  bool pressed = newPress(now) || command == 'p';
   static bool fullBrightness = false;
   timer.update(now, pressed);
   if (timer.alarm() != fullBrightness) {
@@ -107,14 +126,14 @@ void loop() {
   }
   unsigned seconds = timer.seconds(now);
   bool flash = timer.bright(now);
-  if (seconds != previous || flash != lastFlash) {
+  if (pressed || seconds != previous || flash != lastFlash) {
     render(seconds, flash);
     previous = seconds;
     lastFlash = flash;
   }
   if (command == '?' || pressed || command == 't' || command == 'r') {
-    Serial.printf("seconds=%u alarm=%d flash=%d packets=%u irq=%d rotation=%d pwm=%u\n",
-                  seconds, timer.alarm(), flash, touchPackets, digitalRead(D7),
+    Serial.printf("mode=%s seconds=%u alarm=%d flash=%d packets=%u irq=%d rotation=%d pwm=%u\n",
+                  timer.standing() ? "Stehen" : "Sitzen", seconds, timer.alarm(), flash, touchPackets, digitalRead(D7),
                   DISPLAY_ROTATION, unsigned(ledcRead(D6)));
   }
   delay(10);
