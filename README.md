@@ -13,11 +13,12 @@ Die Hintergrundbeleuchtung läuft während des Countdowns mit 30 % PWM an D6. In
 | Nach oben wischen | Fünf Minuten zur Restzeit addieren. Bei 00:00 läuft die gleiche Position für fünf weitere Minuten. |
 | Nach unten wischen | Fünf Minuten abziehen. Sind höchstens fünf Minuten übrig, beginnt der Alarm sofort. |
 | Kurz tippen oder BOOT kurz drücken | Laufende Phase pausieren oder fortsetzen. Bei 00:00 bleibt der Alarm aktiv. |
-| Display oder BOOT 0,7 Sekunden halten | Zur anderen Position wechseln und mit voller Dauer beginnen, auch aus der Pause oder dem Alarm heraus. |
+| Display oder BOOT mindestens 0,7 Sekunden halten und vor 3 Sekunden loslassen | Beim Loslassen zur anderen Position wechseln und mit voller Dauer beginnen, auch aus der Pause oder dem Alarm heraus. |
+| Display oder BOOT 3 Sekunden halten | Anzeige ausschalten und Restzeit einfrieren. Zum Einschalten erneut 3 Sekunden halten. Der Timer läuft nur weiter, wenn er vor dem Ausschalten lief. Kürzere Eingaben und Wischen bleiben bei dunklem Display wirkungslos. |
 
 Die gemeinsame Dauer für beide Positionen beträgt anfangs 20 Minuten. Jeder Wisch ändert sie um fünf Minuten im Bereich von 5 bis 95 Minuten. Der ESP speichert Änderungen im Flash. Bereits verstrichene Zeit bleibt berücksichtigt. Bei 17:30 von 20 Minuten erhöht ein Wisch nach oben die Restzeit auf 22:30 und die nächste Phase startet bei 25:00. An den Grenzen bleibt ein weiterer Wisch in dieselbe Richtung wirkungslos.
 
-Mit `+` und `-` im seriellen Monitor lassen sich die beiden Zeitänderungen auch ohne Touchscreen testen.
+Mit `+` und `-` im seriellen Monitor lassen sich die beiden Zeitänderungen auch ohne Touchscreen testen. `d` schaltet die Anzeige aus oder ein.
 
 ## Bauen und flashen
 

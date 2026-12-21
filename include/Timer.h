@@ -17,6 +17,12 @@ class Timer {
     frozen = false;
   }
   bool paused() const { return frozen; }
+  bool asleep() const { return displayOff; }
+  void toggleDisplay(uint32_t now) {
+    if (!displayOff) resumeOnWake = !expired && !frozen;
+    if (resumeOnWake) togglePause(now);
+    displayOff = !displayOff;
+  }
   void togglePause(uint32_t now) {
     if (expired) return;
     if (frozen) started += now - pausedAt;
@@ -62,6 +68,7 @@ class Timer {
  private:
   bool upright = false;
   bool frozen = false;
+  bool displayOff = false, resumeOnWake = false;
   uint32_t pausedAt = 0;
   uint32_t started = 0, length = interval, preset = interval;
   bool expired = false;

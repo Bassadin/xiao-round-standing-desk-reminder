@@ -2,7 +2,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-enum class Action { None, Tap, Hold, More, Less };
+enum class Action { None, Tap, Hold, Display, More, Less };
 
 class Gesture {
  public:
@@ -33,13 +33,15 @@ class Gesture {
 
   Action release(uint32_t now) {
     if (!active) return Action::None;
-    if (!consumed && result == Action::Tap && last - first >= 700) {
+    if (!consumed && result == Action::Tap && last - first >= 3000) {
       consumed = true;
-      return Action::Hold;
+      return Action::Display;
     }
     if (now - last < 120) return Action::None;
     active = false;
-    return consumed ? Action::None : result;
+    if (consumed) return Action::None;
+    if (result == Action::Tap && last - first >= 700) return Action::Hold;
+    return result;
   }
 
  private:

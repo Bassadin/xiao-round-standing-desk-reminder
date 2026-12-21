@@ -19,9 +19,25 @@ int main() {
   assert(gesture.release(700) == Action::None);
   for (int i = 0; i <= 1500; i += 50) {
     gesture.sample(i, 100, 100, 3);
-    assert(gesture.release(i) == (i == 700 ? Action::Hold : Action::None));
+    assert(gesture.release(i) == Action::None);
   }
-  assert(gesture.release(1700) == Action::None);
+  assert(gesture.release(1700) == Action::Hold);
+  for (int i = 0; i <= 4500; i += 50) {
+    gesture.sample(i, 100, 100, 3);
+    assert(gesture.release(i) == (i == 3000 ? Action::Display : Action::None));
+  }
+  assert(gesture.release(4700) == Action::None);
+  Timer sleepTest;
+  sleepTest.start(0);
+  sleepTest.toggleDisplay(10000);
+  sleepTest.update(2000000, false);
+  assert(sleepTest.asleep() && sleepTest.seconds(2000000) == 1190);
+  sleepTest.toggleDisplay(2000000);
+  assert(!sleepTest.asleep() && sleepTest.seconds(2001000) == 1189);
+  sleepTest.togglePause(2001000);
+  sleepTest.toggleDisplay(2002000);
+  sleepTest.toggleDisplay(2003000);
+  assert(sleepTest.paused() && sleepTest.seconds(2004000) == 1189);
   Timer restored;
   restored.restore(23);
   assert(restored.minutes() == 20);

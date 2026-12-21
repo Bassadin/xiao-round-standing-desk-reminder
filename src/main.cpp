@@ -132,15 +132,21 @@ void loop() {
   static bool lastFlash = false;
   const uint32_t now = millis();
   int command = Serial.read();
-  if (command == 't') timer.start(now, 5000);
-  if (command == 'r') timer.start(now);
+  if (!timer.asleep() && command == 't') timer.start(now, 5000);
+  if (!timer.asleep() && command == 'r') timer.start(now);
   Action action = readInput(now);
   if (command == 'p') action = Action::Tap;
   if (command == 'h') action = Action::Hold;
+  if (command == 'd') action = Action::Display;
   if (command == '+') action = Action::More;
   if (command == '-') action = Action::Less;
   static uint8_t brightness = runningBrightness;
+  if (timer.asleep() && action != Action::Display) action = Action::None;
   timer.update(now, action == Action::Hold);
+  if (action == Action::Display) {
+    timer.toggleDisplay(now);
+    lcd.sendCommand(timer.asleep() ? GC9A01A_DISPOFF : GC9A01A_DISPON);
+  }
   if (action == Action::Tap) timer.togglePause(now);
   if (action == Action::More || action == Action::Less) {
     const auto before = timer.minutes();
@@ -148,22 +154,24 @@ void loop() {
     if (before != timer.minutes() && settings.putUChar("minutes", timer.minutes()) != 1)
       Serial.println("Cannot save timer duration");
   }
-  const uint8_t target = timer.alarm() ? 255 : timer.paused() ? pausedBrightness : runningBrightness;
+  const uint8_t target = timer.asleep() ? 0 : timer.alarm() ? 255 :
+                         timer.paused() ? pausedBrightness : runningBrightness;
   if (brightness != target) {
     brightness = target;
     analogWrite(D6, brightness);
   }
   unsigned seconds = timer.seconds(now);
   bool flash = timer.bright(now);
-  if (action != Action::None || seconds != previous || flash != lastFlash || command == 'r' || command == 't') {
+  if (!timer.asleep() && (action != Action::None || seconds != previous ||
+      flash != lastFlash || command == 'r' || command == 't')) {
     render(seconds, flash);
     previous = seconds;
     lastFlash = flash;
   }
   if (command == '?' || action != Action::None || command == 't' || command == 'r') {
-    Serial.printf("mode=%s seconds=%u alarm=%d flash=%d packets=%u irq=%d rotation=%d pwm=%u minutes=%u paused=%d\n",
+    Serial.printf("mode=%s seconds=%u alarm=%d flash=%d packets=%u irq=%d rotation=%d pwm=%u minutes=%u paused=%d off=%d\n",
                   timer.standing() ? "Stehen" : "Sitzen", seconds, timer.alarm(), flash, touchPackets, digitalRead(D7),
-                  DISPLAY_ROTATION, unsigned(ledcRead(D6)), unsigned(timer.minutes()), timer.paused());
+                  DISPLAY_ROTATION, unsigned(ledcRead(D6)), unsigned(timer.minutes()), timer.paused(), timer.asleep());
   }
   delay(10);
 }
