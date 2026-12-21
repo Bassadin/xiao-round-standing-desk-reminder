@@ -84,8 +84,13 @@ void render(unsigned seconds, bool flash) {
   postureIcon(standing, accent);
   label(standing ? "Stehen" : "Sitzen", 72, &FreeSansBold9pt7b, accent);
   label(time, 118, &FreeSansBold24pt7b, white);
-  frame.drawRoundRect(52, 154, 136, 36, 18, accent);
-  label(alarm ? "< Wischen >" : timer.paused() ? "Weiter" : "Pause", 172, &FreeSansBold9pt7b, accent);
+  if (alarm) {
+    label("Tippen oder", 164, &FreeSansBold9pt7b, accent);
+    label("< wischen >", 186, &FreeSansBold9pt7b, accent);
+  } else {
+    frame.drawRoundRect(52, 154, 136, 36, 18, accent);
+    label(timer.paused() ? "Weiter" : "Pause", 172, &FreeSansBold9pt7b, accent);
+  }
   if (timer.paused()) pauseOverlay();
   lcd.drawRGBBitmap(0, 0, frame.getBuffer(), 240, 240);
 }
@@ -151,7 +156,7 @@ void loop() {
     timer.toggleDisplay(now);
     lcd.sendCommand(timer.asleep() ? GC9A01A_DISPOFF : GC9A01A_DISPON);
   }
-  if (action == Action::Tap) timer.togglePause(now);
+  if (action == Action::Tap) timer.tap(now);
   if (action == Action::More || action == Action::Less) {
     const auto before = timer.minutes();
     timer.adjust(now, action == Action::More);

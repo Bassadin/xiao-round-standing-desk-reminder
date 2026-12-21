@@ -4,6 +4,18 @@
 #include <initializer_list>
 
 int main() {
+  Timer tapped;
+  tapped.restore(25);
+  tapped.start(0, 5000);
+  tapped.tap(1000);
+  assert(tapped.paused() && !tapped.standing());
+  tapped.tap(2000);
+  assert(!tapped.paused() && !tapped.standing());
+  tapped.update(6000, false);
+  assert(tapped.alarm());
+  tapped.tap(6100);
+  assert(tapped.standing() && !tapped.paused() && !tapped.alarm());
+  assert(tapped.seconds(6100) == 1500);
   Gesture gesture;
   for (int delta : {-100, 100, 4, 25}) {
     gesture.sample(0, 120, 120, 3);

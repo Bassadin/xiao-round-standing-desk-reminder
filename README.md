@@ -12,7 +12,7 @@ Die Hintergrundbeleuchtung läuft während des Countdowns mit 30 % PWM an D6. In
 | --- | --- |
 | Nach oben wischen | Fünf Minuten zur Restzeit addieren. Bei 00:00 läuft die gleiche Position für fünf weitere Minuten. |
 | Nach unten wischen | Fünf Minuten abziehen. Sind höchstens fünf Minuten übrig, beginnt der Alarm sofort. |
-| Kurz tippen oder BOOT kurz drücken | Laufende Phase pausieren oder fortsetzen. Bei 00:00 bleibt der Alarm aktiv. |
+| Kurz tippen oder BOOT kurz drücken | Laufende Phase pausieren oder fortsetzen. Beim Alarm zur anderen Position wechseln und die volle gespeicherte Dauer starten. |
 | Nach links oder rechts wischen | Beim Loslassen zur anderen Position wechseln und mit voller Dauer beginnen, auch aus der Pause oder dem Alarm heraus. |
 | Display oder BOOT 2 Sekunden halten | Anzeige und Hintergrundbeleuchtung ausschalten und Restzeit einfrieren. |
 | Bei dunklem Display kurz tippen oder BOOT kurz drücken | Anzeige wieder einschalten. Ein vorher laufender Timer läuft weiter, ein pausierter bleibt pausiert. |
@@ -37,7 +37,7 @@ Der Port kann abweichen. Mit `pio device list` prüfen. Bei der Entwicklung wurd
 
 ## Schnelltest
 
-Im seriellen Monitor startet `t` einmalig fünf Sekunden. Sobald der Alarm blinkt, seitlich über das Display wischen. Die andere Position sollte mit der gespeicherten Dauer beginnen. `p` simuliert einen Tipp, `h` einen horizontalen Wisch. `?` liefert den Status und die Anzahl gelesener Touchberichte seit dem Booten. `r` startet die aktuelle Position mit der gespeicherten Dauer neu.
+Im seriellen Monitor startet `t` einmalig fünf Sekunden. Sobald der Alarm blinkt, kurz tippen oder seitlich über das Display wischen. Die andere Position sollte mit der gespeicherten Dauer beginnen. `p` simuliert einen Tipp, `h` einen horizontalen Wisch. `?` liefert den Status und die Anzahl gelesener Touchberichte seit dem Booten. `r` startet die aktuelle Position mit der gespeicherten Dauer neu.
 
 Die Drehung steht in `platformio.ini` unter `DISPLAY_ROTATION` (0 bis 3 in Vierteldrehungen). Die [Touchabfrage](https://github.com/Seeed-Studio/Seeed_Arduino_RoundDisplay/blob/main/src/lv_xiao_round_screen.h) nutzt D7 als aktives Low-Signal und liest den CHSC6X über I²C an Adresse 0x2e.
 

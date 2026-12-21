@@ -17,6 +17,10 @@ class Timer {
     frozen = false;
   }
   bool paused() const { return frozen; }
+  void tap(uint32_t now) {
+    if (expired) update(now, true);
+    else togglePause(now);
+  }
   bool asleep() const { return displayOff; }
   void toggleDisplay(uint32_t now) {
     if (!displayOff) resumeOnWake = !expired && !frozen;
