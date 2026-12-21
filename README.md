@@ -2,19 +2,20 @@
 
 Seeed Studio XIAO ESP32-C6 mit [Round Display 1,28″](https://www.seeedstudio.com/1-28-Round-Touch-Display-for-Seeed-Studio-XIAO-ESP32.html).
 
-Beim Einschalten beginnt der Timer mit 20 Minuten Sitzen (blau). Ein Tipp auf das Display oder ein kurzer Druck auf BOOT wechselt jederzeit zwischen Sitzen und Stehen (grün). Jede neue Phase beginnt mit vollen 20 Minuten. Oben stehen Symbol und aktuelle Position, unten die nächste Aktion. Der Ring zeigt die verbleibende Zeit. Bei 00:00 blinkt die Anzeige rot, bis du wechselst. RESET startet wieder mit Sitzen.
+Beim Einschalten beginnt der Timer mit Sitzen (blau). Stehen ist grün. Oben stehen Symbol und aktuelle Position, unten die Aktion. Der Ring zeigt die verbleibende Zeit. Bei 00:00 blinkt die Anzeige rot. RESET startet wieder mit Sitzen und der gespeicherten Dauer.
 
 Die Hintergrundbeleuchtung läuft während des Countdowns mit 50 % PWM an D6. Beim Alarm bleibt sie bis zum Wechsel auf voller Helligkeit. Bei Displayversionen mit Schalter für die Hintergrundbeleuchtung muss die Steuerung über D6 aktiviert sein.
 
-## Wischgesten
+## Bedienung
 
 | Geste | Wirkung |
 | --- | --- |
 | Nach oben wischen | Fünf Minuten zur Restzeit addieren. Bei 00:00 läuft die gleiche Position für fünf weitere Minuten. |
 | Nach unten wischen | Fünf Minuten abziehen. Sind höchstens fünf Minuten übrig, beginnt der Alarm sofort. |
-| Tippen | Zur anderen Position wechseln und mit 20 Minuten beginnen. |
+| Kurz tippen oder BOOT kurz drücken | Laufende Phase pausieren oder fortsetzen. Bei 00:00 bleibt der Alarm aktiv. |
+| Display oder BOOT 0,7 Sekunden halten | Zur anderen Position wechseln und mit voller Dauer beginnen, auch aus der Pause oder dem Alarm heraus. |
 
-Pro Wisch zählt ein Schritt. Die Gesamtdauer der aktuellen Phase ist auf 95 Minuten begrenzt, damit die Minutenanzeige zweistellig bleibt. Der Ring zeigt den verbleibenden Anteil der angepassten Phase. Die nächste Phase startet wieder mit 20 Minuten.
+Die gemeinsame Dauer für beide Positionen beträgt anfangs 20 Minuten. Jeder Wisch ändert sie um fünf Minuten im Bereich von 5 bis 95 Minuten. Der ESP speichert Änderungen im Flash. Bereits verstrichene Zeit bleibt berücksichtigt. Bei 17:30 von 20 Minuten erhöht ein Wisch nach oben die Restzeit auf 22:30 und die nächste Phase startet bei 25:00. An den Grenzen bleibt ein weiterer Wisch in dieselbe Richtung wirkungslos.
 
 Mit `+` und `-` im seriellen Monitor lassen sich die beiden Zeitänderungen auch ohne Touchscreen testen.
 
@@ -32,7 +33,7 @@ Der Port kann abweichen. Mit `pio device list` prüfen. Bei der Entwicklung wurd
 
 ## Schnelltest
 
-Im seriellen Monitor startet `t` einmalig fünf Sekunden. Sobald der Alarm blinkt, auf das Display tippen. Die andere Position sollte bei 20:00 beginnen. `p` simuliert einen Tipp. `?` liefert den Status und die Anzahl gelesener Touchberichte seit dem Booten. `r` startet 20 Minuten in der aktuellen Position.
+Im seriellen Monitor startet `t` einmalig fünf Sekunden. Sobald der Alarm blinkt, das Display 0,7 Sekunden halten. Die andere Position sollte mit der gespeicherten Dauer beginnen. `p` simuliert einen Tipp, `h` einen langen Druck. `?` liefert den Status und die Anzahl gelesener Touchberichte seit dem Booten. `r` startet die aktuelle Position mit der gespeicherten Dauer neu.
 
 Die Drehung steht in `platformio.ini` unter `DISPLAY_ROTATION` (0 bis 3 in Vierteldrehungen). Die [Touchabfrage](https://github.com/Seeed-Studio/Seeed_Arduino_RoundDisplay/blob/main/src/lv_xiao_round_screen.h) nutzt D7 als aktives Low-Signal und liest den CHSC6X über I²C an Adresse 0x2e.
 

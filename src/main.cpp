@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include <Wire.h>
+#include <Preferences.h>
 #include <Adafruit_GC9A01A.h>
 #include <Fonts/FreeSansBold24pt7b.h>
 #include <Fonts/FreeSansBold9pt7b.h>
@@ -12,6 +13,7 @@ constexpr uint16_t green = 0x47ac, blue = 0x453f, coral = 0xfa64, white = 0xffff
 Adafruit_GC9A01A lcd(D1, D3, -1);
 GFXcanvas16 frame(240, 240);
 Timer timer;
+Preferences settings;
 unsigned touchPackets = 0;
 
 void label(const char* text, int y, const GFXfont* font, uint16_t color) {
@@ -62,14 +64,17 @@ void render(unsigned seconds, bool flash) {
   label(standing ? "Stehen" : "Sitzen", 72, &FreeSansBold9pt7b, accent);
   label(time, 118, &FreeSansBold24pt7b, white);
   frame.drawRoundRect(52, 154, 136, 36, 18, accent);
-  label(standing ? "Hinsetzen" : "Aufstehen", 172, &FreeSansBold9pt7b, accent);
+  label(alarm ? "0,7 s halten" : timer.paused() ? "Weiter" : "Pause", 172, &FreeSansBold9pt7b, accent);
+  if (timer.paused()) {
+    frame.fillRect(114, 198, 4, 12, accent);
+    frame.fillRect(122, 198, 4, 12, accent);
+  }
   lcd.drawRGBBitmap(0, 0, frame.getBuffer(), 240, 240);
 }
 
 Action readInput(uint32_t now) {
   static Gesture gesture;
-  static bool bootHeld = false;
-  static uint32_t lastBoot = 0;
+  static Gesture boot;
   if (digitalRead(D7) == LOW) {
     uint8_t packet[5];
     if (Wire.requestFrom(touchAddress, sizeof packet) == sizeof packet) {
@@ -80,14 +85,9 @@ Action readInput(uint32_t now) {
     }
   }
   Action action = gesture.release(now);
-  if (digitalRead(bootPin) == LOW) {
-    lastBoot = now;
-    if (!bootHeld) action = Action::Tap;
-    bootHeld = true;
-  } else if (now - lastBoot >= 200) {
-    bootHeld = false;
-  }
-  return action;
+  if (digitalRead(bootPin) == LOW) boot.sample(now, 0, 0, 0);
+  Action button = boot.release(now);
+  return button == Action::None ? action : button;
 }
 
 void setup() {
@@ -102,6 +102,10 @@ void setup() {
   static_assert(DISPLAY_ROTATION >= 0 && DISPLAY_ROTATION < 4);
   lcd.setRotation(DISPLAY_ROTATION);
   frame.setTextWrap(false);
+  if (settings.begin("desk-timer", false))
+    timer.restore(settings.getUChar("minutes", 20));
+  else
+    Serial.println("Cannot open timer settings");
   timer.start(millis());
 }
 
@@ -114,27 +118,33 @@ void loop() {
   if (command == 'r') timer.start(now);
   Action action = readInput(now);
   if (command == 'p') action = Action::Tap;
+  if (command == 'h') action = Action::Hold;
   if (command == '+') action = Action::More;
   if (command == '-') action = Action::Less;
   static bool fullBrightness = false;
-  timer.update(now, action == Action::Tap);
-  if (action == Action::More || action == Action::Less)
+  timer.update(now, action == Action::Hold);
+  if (action == Action::Tap) timer.togglePause(now);
+  if (action == Action::More || action == Action::Less) {
+    const auto before = timer.minutes();
     timer.adjust(now, action == Action::More);
+    if (before != timer.minutes() && settings.putUChar("minutes", timer.minutes()) != 1)
+      Serial.println("Cannot save timer duration");
+  }
   if (timer.alarm() != fullBrightness) {
     fullBrightness = timer.alarm();
     analogWrite(D6, fullBrightness ? 255 : runningBrightness);
   }
   unsigned seconds = timer.seconds(now);
   bool flash = timer.bright(now);
-  if (action != Action::None || seconds != previous || flash != lastFlash) {
+  if (action != Action::None || seconds != previous || flash != lastFlash || command == 'r' || command == 't') {
     render(seconds, flash);
     previous = seconds;
     lastFlash = flash;
   }
   if (command == '?' || action != Action::None || command == 't' || command == 'r') {
-    Serial.printf("mode=%s seconds=%u alarm=%d flash=%d packets=%u irq=%d rotation=%d pwm=%u\n",
+    Serial.printf("mode=%s seconds=%u alarm=%d flash=%d packets=%u irq=%d rotation=%d pwm=%u minutes=%u paused=%d\n",
                   timer.standing() ? "Stehen" : "Sitzen", seconds, timer.alarm(), flash, touchPackets, digitalRead(D7),
-                  DISPLAY_ROTATION, unsigned(ledcRead(D6)));
+                  DISPLAY_ROTATION, unsigned(ledcRead(D6)), unsigned(timer.minutes()), timer.paused());
   }
   delay(10);
 }

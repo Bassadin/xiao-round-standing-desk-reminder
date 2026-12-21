@@ -17,6 +17,26 @@ int main() {
   gesture.sample(500, 120, 120, 3);
   gesture.sample(540, 130, 200, 3);
   assert(gesture.release(700) == Action::None);
+  for (int i = 0; i <= 1500; i += 50) {
+    gesture.sample(i, 100, 100, 3);
+    assert(gesture.release(i) == (i == 700 ? Action::Hold : Action::None));
+  }
+  assert(gesture.release(1700) == Action::None);
+  Timer restored;
+  restored.restore(23);
+  assert(restored.minutes() == 20);
+  restored.restore(25);
+  restored.start(0);
+  restored.togglePause(150000);
+  restored.update(2000000, false);
+  assert(restored.paused() && restored.seconds(2000000) == 1350);
+  restored.adjust(2000000, false);
+  assert(restored.seconds(2000000) == 1050 && restored.minutes() == 20);
+  restored.togglePause(2000000);
+  assert(restored.seconds(2001000) == 1049);
+  restored.togglePause(2001000);
+  restored.update(2002000, true);
+  assert(!restored.paused() && restored.seconds(2002000) == 1200);
   Timer adjusted;
   adjusted.start(0);
   adjusted.adjust(10000, true);
@@ -24,13 +44,11 @@ int main() {
   adjusted.adjust(11000, false);
   assert(adjusted.seconds(11000) == 1189);
   for (int i = 0; i < 4; ++i) adjusted.adjust(12000, false);
-  assert(adjusted.alarm());
-  adjusted.adjust(13000, true);
-  assert(!adjusted.alarm() && adjusted.seconds(13000) == 300);
+  assert(adjusted.minutes() == 5 && adjusted.seconds(12000) == 288);
   for (int i = 0; i < 25; ++i) adjusted.adjust(13000, true);
   assert(adjusted.totalSeconds() == 95 * 60);
   adjusted.update(14000, true);
-  assert(adjusted.standing() && adjusted.seconds(14000) == 1200);
+  assert(adjusted.standing() && adjusted.seconds(14000) == 5700);
   for (uint32_t t : {0u, UINT32_MAX - 1000u}) {
     Timer timer;
     timer.start(t);
