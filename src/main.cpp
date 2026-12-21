@@ -8,8 +8,8 @@
 #include "Gesture.h"
 
 constexpr uint8_t touchAddress = 0x2e, bootPin = 9;
-constexpr uint8_t runningBrightness = 102; // 40% PWM
-constexpr uint8_t pausedBrightness = 51;   // 20% PWM
+constexpr uint8_t runningBrightness = 77; // 30% PWM
+constexpr uint8_t pausedBrightness = 26;  // 10% PWM
 constexpr uint16_t green = 0x47ac, blue = 0x453f, coral = 0xfa64, white = 0xffff, dark = 0x0863;
 Adafruit_GC9A01A lcd(D1, D3, -1);
 GFXcanvas16 frame(240, 240);
